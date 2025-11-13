@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Trang lưu ảnh</title>
+<style>
+  :root{
+    --bg:#0b1020;
+    --panel:#0f1724;
+    --accent:#ff6b9f;
+    --muted:#9aa4b2;
+    --card:#0b1220;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:Inter, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background: linear-gradient(180deg, #05050a 0%, #0b1020 100%);
+    color:#e6eef6;
+    min-height:100vh;
+    display:flex;
+    gap:20px;
+    padding:28px;
+    align-items:flex-start;
+    justify-content:center;
+  }
+
+  .container{
+    width:100%;
+    max-width:1100px;
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border:1px solid rgba(255,255,255,0.03);
+    border-radius:12px;
+    padding:18px;
+    box-shadow: 0 10px 30px rgba(2,6,23,0.6);
+  }
+
+  header{
+    display:flex;
+    gap:16px;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:16px;
+  }
+  h1{ margin:0; font-size:1.1rem; color:var(--accent); letter-spacing:0.5px}
+  .controls{
+    display:flex;
+    gap:10px;
+    align-items:center;
+  }
+
+  .uploader {
+    background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.02));
+    border:1px dashed rgba(255,255,255,0.04);
+    padding:14px;
+    border-radius:10px;
+    display:flex;
+    gap:12px;
+    align-items:center;
+  }
+  .uploader.dragover{
+    border-color: rgba(255,107,159,0.9);
+    transform:scale(1.01);
+  }
+  .uploader input[type="file"]{ display:none }
+  .btn{
+    background:transparent;
+    border:1px solid rgba(255,255,255,0.06);
+    color:var(--muted);
+    padding:8px 12px;
+    border-radius:8px;
+    cursor:pointer;
+    font-size:0.9rem;
+  }
+  .btn.primary{
+    background: linear-gradient(90deg, rgba(255,107,159,0.12), rgba(255,107,159,0.06));
+    border-color: rgba(255,107,159,0.2);
+    color:var(--accent);
+  }
+
+  .layout{
+    display:grid;
+    grid-template-columns: 360px 1fr;
+    gap:18px;
+  }
+
+  .panel{
+    background:var(--panel);
+    border-radius:10px;
+    padding:12px;
+    min-height:300px;
+    border:1px solid rgba(255,255,255,0.02);
+  }
+
+  .cover {
+    border-radius:8px;
+    overflow:hidden;
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    height:220px;
+    position:relative;
+  }
+  .cover img{ width:100%; height:100%; object-fit:cover; display:block; }
+
+  .cover .placeholder{
+    color:var(--muted);
+    font-size:0.95rem;
+    text-align:center;
+    padding:14px;
+  }
+
+  .meta{
+    margin-top:10px;
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  .meta small{ color:var(--muted) }
+
+  /* gallery */
+  .gallery {
+    background:var(--card);
+    border-radius:10px;
+    padding:12px;
+    border:1px solid rgba(255,255,255,0.02);
+    min-height:320px;
+  }
+  .grid{
+    display:grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap:10px;
+  }
+  .thumb{
+    background:linear-gradient(180deg, rgba(0,0,0,0.25), rgba(255,255,255,0.02));
+    border-radius:8px;
+    padding:6px;
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    align-items:center;
+  }
+  .thumb img{
+    width:100%;
+    height:96px;
+    object-fit:cover;
+    border-radius:6px;
+    display:block;
+    user-select:none;
+  }
+  .thumb .row{
+    display:flex;
+    gap:6px;
+    width:100%;
+    justify-content:space-between;
+    align-items:center;
+  }
+  .small-btn{
+    border:0;
+    background:transparent;
+    color:var(--muted);
+    font-size:0.85rem;
+    cursor:pointer;
+    padding:6px;
+    border-radius:6px;
+  }
+  .small-btn:hover{ color:var(--accent) }
+
+  footer{ margin-top:12px; text-align:center; color:var(--muted); font-size:0.85rem }
+
+  @media(max-width:880px){
+    .layout{ grid-template-columns: 1fr; }
+    .cover{ height:200px }
+  }
+</style>
+</head>
+<body>
+  <div class="container" role="application">
+    <header>
+      <h1>My Image Vault</h1>
+      <div class="controls">
+        <label class="uploader" id="dropzone" title="Kéo thả hoặc nhấp để chọn ảnh">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="margin-right:8px"><path d="M12 3v10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M5 12l7-9 7 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span id="dz-text" style="color:var(--muted); font-size:0.95rem">Kéo thả hoặc chọn ảnh</span>
+          <input id="fileInput" type="file" accept="image/*" multiple>
+        </label>
+        <button class="btn" id="clearAllBtn" title="Xóa tất cả">Xóa tất cả</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="panel">
+        <div class="cover" id="coverArea">
+          <div class="placeholder">Chưa có ảnh. Chọn ảnh để thêm vào.</div>
+        </div>
+
+        <div class="meta">
+          <div><small>Tổng ảnh: <span id="count">0</span></small></div>
+          <div style="margin-left:auto"><small>KhanhDuy</small></div>
+        </div>
+      </aside>
+
+      <main class="gallery panel">
+        <div class="grid" id="galleryGrid" aria-live="polite"></div>
+      </main>
+    </div>
+
+    <footer>
+        &copy; 2025 KhanhDuy. All rights reserved.
+    </footer>
+  </div>
+
+<script>
+/*
+  Simple IndexedDB wrapper for storing images as blobs.
+  Store name: 'image-store', objectStore: 'images'
+*/
+const DB_NAME = 'image-store';
+const DB_VERSION = 1;
+const STORE = 'images';
+let db = null;
+
+function openDB(){
+  return new Promise((res, rej) => {
+    const r = indexedDB.open(DB_NAME, DB_VERSION);
+    r.onupgradeneeded = e => {
+      const d = e.target.result;
+      if(!d.objectStoreNames.contains(STORE)){
+        d.createObjectStore(STORE, { keyPath: 'id', autoIncrement: true });
+      }
+    };
+    r.onsuccess = e => { db = e.target.result; res(db); };
+    r.onerror = e => rej(e.target.error);
+  });
+}
+
+function addImage(blob, name, type){
+  return new Promise((res, rej) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    const store = tx.objectStore(STORE);
+    const rec = { blob, name, type, created: Date.now() };
+    const req = store.add(rec);
+    req.onsuccess = _ => res(req.result);
+    req.onerror = e => rej(e.target.error);
+  });
+}
+
+function getAllImages(){
+  return new Promise((res, rej) => {
+    const tx = db.transaction(STORE, 'readonly');
+    const store = tx.objectStore(STORE);
+    const req = store.getAll();
+    req.onsuccess = () => res(req.result);
+    req.onerror = e => rej(e.target.error);
+  });
+}
+
+function deleteImage(id){
+  return new Promise((res, rej) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    const store = tx.objectStore(STORE);
+    const req = store.delete(id);
+    req.onsuccess = () => res();
+    req.onerror = e => rej(e.target.error);
+  });
+}
+
+function clearAll(){
+  return new Promise((res, rej) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    const store = tx.objectStore(STORE);
+    const req = store.clear();
+    req.onsuccess = () => res();
+    req.onerror = e => rej(e.target.error);
+  });
+}
+
+/* UI logic */
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+const galleryGrid = document.getElementById('galleryGrid');
+const countSpan = document.getElementById('count');
+const coverArea = document.getElementById('coverArea');
+const dzText = document.getElementById('dz-text');
+const clearAllBtn = document.getElementById('clearAllBtn');
+
+let coverId = null; // id của ảnh hiện làm cover
+
+async function init(){
+  await openDB();
+  await refreshGallery();
+}
+
+function humanSize(bytes){
+  if(bytes < 1024) return bytes + ' B';
+  if(bytes < 1024*1024) return (bytes/1024).toFixed(1) + ' KB';
+  return (bytes/(1024*1024)).toFixed(2) + ' MB';
+}
+
+async function refreshGallery(){
+  const items = await getAllImages();
+  galleryGrid.innerHTML = '';
+  countSpan.textContent = items.length;
+  if(items.length === 0){
+    coverArea.innerHTML = '<div class="placeholder">Chưa có ảnh. Chọn ảnh để thêm vào.</div>';
+    return;
+  }
+  // If coverId not set choose most recent
+  if(!coverId){
+    const newest = items.reduce((a,b)=> a.created > b.created ? a : b, items[0]);
+    coverId = newest.id;
+  }
+
+  for(const it of items.slice().reverse()){ // newest first
+    const url = URL.createObjectURL(it.blob);
+    const thumb = document.createElement('div');
+    thumb.className = 'thumb';
+    thumb.innerHTML = `
+      <img src="${url}" alt="${escapeHtml(it.name||'image')}" loading="lazy">
+      <div class="row">
+        <div style="display:flex;flex-direction:column;gap:2px">
+          <small style="color:var(--muted)">${it.name || 'unnamed'}</small>
+          <small style="color:var(--muted); font-size:0.78rem">${new Date(it.created).toLocaleString()}</small>
+        </div>
+        <div style="display:flex; gap:6px">
+          <button class="small-btn set-cover" data-id="${it.id}" title="Đặt làm cover">⭐</button>
+          <button class="small-btn download" data-id="${it.id}" title="Tải xuống">⬇️</button>
+          <button class="small-btn delete" data-id="${it.id}" title="Xóa">🗑️</button>
+        </div>
+      </div>
+    `;
+    galleryGrid.appendChild(thumb);
+
+    // bind buttons
+    thumb.querySelector('.set-cover').addEventListener('click', () => {
+      coverId = it.id;
+      renderCover(it);
+    });
+    thumb.querySelector('.download').addEventListener('click', () => {
+      downloadBlob(it.blob, it.name || `image-${it.id}.${getExtFromType(it.type)}`);
+    });
+    thumb.querySelector('.delete').addEventListener('click', async () => {
+      if(!confirm('Xóa ảnh này?')) return;
+      await deleteImage(it.id);
+      if(coverId === it.id) coverId = null;
+      await refreshGallery();
+    });
+  }
+
+  // set cover
+  const coverItem = items.find(i=>i.id === coverId) || items[items.length-1];
+  if(coverItem) renderCover(coverItem);
+}
+
+function renderCover(item){
+  const url = URL.createObjectURL(item.blob);
+  coverArea.innerHTML = `<img src="${url}" alt="cover">`;
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]);
+}
+
+function getExtFromType(t){
+  if(!t) return 'png';
+  if(t.includes('jpeg')) return 'jpg';
+  if(t.includes('png')) return 'png';
+  if(t.includes('gif')) return 'gif';
+  if(t.includes('webp')) return 'webp';
+  return 'png';
+}
+
+function downloadBlob(blob, filename){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+}
+
+/* handle files */
+async function handleFiles(files){
+  dzText.textContent = 'Đang thêm ảnh...';
+  for(const f of files){
+    // optional: limit size
+    if(f.size > 10 * 1024 * 1024){
+      // for very large files we could skip or warn
+      if(!confirm(`Ảnh ${f.name} lớn hơn 10MB (${humanSize(f.size)}). Vẫn thêm?`)) continue;
+    }
+    try{
+      await addImage(f, f.name, f.type);
+    }catch(err){
+      console.error('add error', err);
+      alert('Lưu ảnh lỗi: ' + err);
+    }
+  }
+  dzText.textContent = 'Kéo thả hoặc chọn ảnh';
+  await refreshGallery();
+}
+
+dropzone.addEventListener('click', ()=> fileInput.click());
+fileInput.addEventListener('change', e => {
+  if(e.target.files.length) handleFiles(e.target.files);
+  fileInput.value = '';
+});
+
+/* drag & drop */
+;['dragenter','dragover'].forEach(ev => {
+  dropzone.addEventListener(ev, e => {
+    e.preventDefault(); e.stopPropagation();
+    dropzone.classList.add('dragover');
+    dzText.textContent = 'Thả để upload';
+  }, false);
+});
+;['dragleave','dragend','drop'].forEach(ev => {
+  dropzone.addEventListener(ev, e => {
+    e.preventDefault(); e.stopPropagation();
+    dropzone.classList.remove('dragover');
+    dzText.textContent = 'Kéo thả hoặc chọn ảnh';
+  }, false);
+});
+dropzone.addEventListener('drop', e => {
+  const dt = e.dataTransfer;
+  if(!dt) return;
+  const files = dt.files;
+  if(files && files.length) handleFiles(files);
+});
+
+/* clear all */
+clearAllBtn.addEventListener('click', async () => {
+  if(!confirm('Xóa tất cả ảnh khỏi storage?')) return;
+  await clearAll();
+  coverId = null;
+  await refreshGallery();
+});
+
+/* init */
+init().catch(err=>{
+  console.error('DB init failed', err);
+  alert('Không thể mở storage: ' + err);
+});
+</script>
+</body>
+</html>

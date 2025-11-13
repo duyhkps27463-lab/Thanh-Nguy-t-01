@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Thanh Nguyệt</title>
+        <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: radial-gradient(circle at center, #12003a, #090014);
+      height: 100vh;
+      font-family: 'Comic Sans MS', cursive;
+      color: #ff66cc;
+      text-align: center;
+    }
+
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 0; /* canvas nằm dưới cùng */
+    }
+
+    .text {
+      position: absolute;
+      top: 20%;
+      width: 100%;
+      font-size: 3em;
+      font-weight: bold;
+      text-shadow: 0 0 20px #ff3399, 0 0 40px #ff3399;
+      animation: glow 2s infinite alternate;
+      z-index: 2; /* chữ nằm trên canvas */
+    }
+
+    @keyframes glow {
+      from { text-shadow: 0 0 10px #ff3399, 0 0 20px #ff99cc; }
+      to { text-shadow: 0 0 20px #ff33cc, 0 0 40px #ff66cc; }
+    }
+
+    .cat {
+      position: absolute;
+      bottom: 10px;
+      left: 30px;
+      width: 100px;
+      animation: float 2s ease-in-out infinite alternate;
+      z-index: 2; /* mèo cũng nằm trên canvas */
+    }
+
+    @keyframes float {
+      from { transform: translateY(0); }
+      to { transform: translateY(-10px); }
+    }
+
+    /* 🌟 Nút chuyển trang đẹp */
+    .link-button {
+      position: absolute;
+      bottom: 20px;
+      right: 2%;
+      background: linear-gradient(90deg, #ff66cc, #ff99cc);
+      color: white;
+      border: none;
+      padding: 15px 35px;
+      font-size: 1.1em;
+      font-weight: bold;
+      border-radius: 40px;
+      cursor: pointer;
+      text-decoration: none;
+      box-shadow: 0 0 20px #ff66cc;
+      transition: all 0.3s ease;
+      animation: pulse 2s infinite ease-in-out;
+      z-index: 3; /* đảm bảo nút ở trên cùng */
+    }
+
+    .link-button:hover {
+      transform: scale(1.1);
+      box-shadow: 0 0 30px #ff99cc, 0 0 60px #ff66cc;
+      background: linear-gradient(90deg, #ff99cc, #ff66cc);
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 10px #ff66cc; }
+      50% { box-shadow: 0 0 30px #ff99cc; }
+      100% { box-shadow: 0 0 10px #ff66cc; }
+    }
+</style>
+    </head>
+    <body>
+        <div class="text">
+            <div>Hello Thanh Nguyệt</div>
+            <div>Dễ thương</div>
+            <div>Xinh Gái</div>
+        </div>
+
+        <!-- Hình mèo -->
+        <img src="https://scontent.fsgn20-1.fna.fbcdn.net/v/t39.30808-6/581939004_122108726661066378_4861744950999589315_n.jpg?_nc_cat=106&ccb=1-7&_nc_sid=127cfc&_nc_ohc=SdQP3QzPVQkQ7kNvwEP68uY&_nc_oc=AdkDOznzkMMhwhfBUXP9uV9lBwhGHMc2PVXDcAtSXj7NAGwu38ctNYmrDqK6lzD2WPc&_nc_zt=23&_nc_ht=scontent.fsgn20-1.fna&_nc_gid=z8KX8W9jFS_BIQCC682OOQ&oh=00_Afjt8LB3xcIhTeyYt8S0gSeXb5zxqJsUZW6wVUU9gdtfRg&oe=691B3919" alt="cute cat" class="cat">
+
+        <!-- Nút chuyển trang -->
+        <a href="saveimg.html" class="link-button">🌸 Xem Trang Của Mình 🌸</a>
+
+        <canvas id="heartCanvas"></canvas>
+
+        <script>
+const canvas = document.getElementById('heartCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+const hearts = [];
+
+function createHeart() {
+    const x = 80; // vị trí gần con mèo
+    const y = canvas.height - 100;
+    const size = Math.random() * 10 + 10;
+    const speed = Math.random() * 2 + 1;
+    const angle = Math.random() * Math.PI / 2 - Math.PI / 4; // góc lệch trái/phải
+    const color = `hsl(${Math.random() * 40 + 330}, 100%, 70%)`;
+    hearts.push({ x, y, size, speed, angle, color, opacity: 1 });
+}
+
+function drawHeart(h) {
+    ctx.save();
+    ctx.translate(h.x, h.y);
+    ctx.scale(h.size / 15, h.size / 15);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(0, -3, -5, -3, -5, 2);
+    ctx.bezierCurveTo(-5, 6, 0, 10, 0, 14);
+    ctx.bezierCurveTo(0, 10, 5, 6, 5, 2);
+    ctx.bezierCurveTo(5, -3, 0, -3, 0, 0);
+    ctx.fillStyle = h.color;
+    ctx.globalAlpha = h.opacity;
+    ctx.fill();
+    ctx.restore();
+}
+
+function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (let i = hearts.length - 1; i >= 0; i--) {
+      const h = hearts[i];
+      h.x += Math.cos(h.angle) * h.speed;
+      h.y -= Math.sin(h.angle) * h.speed * 2;
+      h.opacity -= 0.01;
+      if (h.opacity <= 0) hearts.splice(i, 1);
+      else drawHeart(h);
+    }
+    requestAnimationFrame(animate);
+}
+
+setInterval(createHeart, 150);
+animate();
+
+window.addEventListener('resize', () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+});
+</script>
+    </body>
+</html>
